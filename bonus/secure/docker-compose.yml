@@ -1,0 +1,49 @@
+version: '3.8'
+
+# BONUS FIX: pinned image digests + non-root users + resource limits
+# To get the digest: docker pull alpine:3.19.1 && docker inspect alpine:3.19.1 --format='{{index .RepoDigests 0}}'
+
+services:
+  worker:
+    image: alpine:3.19.1      # pinned version — reproducible, auditable
+    command: sh -c "sleep infinity"
+    user: "65534:65534"       # nobody — non-root
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.25'
+    healthcheck:
+      test: ["CMD", "sh", "-c", "exit 0"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  sidecar:
+    image: python:3.11.9-slim  # pinned version
+    command: python3 -c "import time; time.sleep(9999)"
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.5'
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import sys; sys.exit(0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

@@ -1,0 +1,20 @@
+version: '3.8'
+
+# BONUS VULNERABILITY: containers run as root + unpinned image tags
+# Any process inside can write to the container filesystem, install packages,
+# and if combined with a kernel exploit or misconfigured capability, escalate to host.
+# Additionally, `alpine:latest` is resolved at pull time — an attacker who
+# compromises the registry (or you pull again after a malicious tag push) can
+# replace the image with a backdoored one silently.
+
+services:
+  worker:
+    image: alpine:latest      # VULNERABILITY: unpinned tag — supply chain risk
+    command: sh -c "sleep infinity"
+    # No USER instruction → running as root (uid=0)
+    # No resource limits → DoS risk (container can consume all host memory/CPU)
+
+  sidecar:
+    image: python:latest      # VULNERABILITY: unpinned tag
+    command: python3 -c "import time; time.sleep(9999)"
+    # Running as root inside python:latest
