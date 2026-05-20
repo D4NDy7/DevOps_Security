@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - DB_HOST=prod-database.internal.company.com
+      - DB_USER=root
+      - DB_PASSWORD=SuperSecretPass_2024!
+      - API_KEY=sk-live-4f3c2b1a0987654321fedcba
+      - JWT_SECRET=my-super-secret-jwt-key-never-share
+
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_PASSWORD: SuperSecretPass_2024!
+      POSTGRES_USER: root
+      POSTGRES_DB: production
+    ports:
+      - "5432:5432"   # VULNERABILITY: DB exposed to host

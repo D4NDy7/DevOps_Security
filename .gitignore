@@ -1,0 +1,19 @@
+# Secrets and credentials
+.env
+secrets/
+*.pem
+*.key
+
+# IDE and tools
+.claude
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# OS
+.DS_Store
+Thumbs.db
