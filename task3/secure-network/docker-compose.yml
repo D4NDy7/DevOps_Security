@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  frontend:
+    image: alpine:3.19.1
+    command: sh -c "apk add --no-cache curl && sleep infinity"
+    networks:
+      - frontend-net    # frontend can only reach api
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  api:
+    image: alpine:3.19.1
+    command: >
+      sh -c "apk add --no-cache python3 py3-pip &&
+             pip install flask redis --break-system-packages &&
+             python3 /app/api.py"
+    volumes:
+      - ./api:/app:ro
+    networks:
+      - frontend-net    # reachable from frontend
+      - backend-net     # can reach redis and db
+    environment:
+      - REDIS_PASSWORD=StrongRedisPass!
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  redis:
+    image: redis:7.2-alpine
+    command: redis-server --requirepass "StrongRedisPass!"
+    networks:
+      - backend-net     # not reachable from frontend
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_pass
+      POSTGRES_USER: app_service
+      POSTGRES_DB: users
+    secrets:
+      - db_pass
+    networks:
+      - backend-net     # not reachable from frontend
+    # no ports exposed to host
+
+networks:
+  frontend-net:
+    driver: bridge
+  backend-net:
+    driver: bridge
+    internal: true    # no outbound internet from backend
+
+secrets:
+  db_pass:
+    file: ./secrets/db_password.txt
